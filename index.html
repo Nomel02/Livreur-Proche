@@ -30,6 +30,7 @@ label{display:block;margin:.7rem 0;font-weight:600}
 .row{display:flex;gap:.5rem}
 .price{background:var(--sun);color:#221a00;border-radius:.6rem;padding:.8rem;margin:.8rem 0;font-weight:700;font-size:1.25rem}
 article{border-top:1px solid var(--line);padding:.8rem 0}
+body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' fill='none' stroke='%23ff8a3d' stroke-opacity='.22' stroke-width='3'%3E%3Cpath d='M0 40C50 40 60 110 160 110M50 0V60C50 100 100 110 100 160' stroke-dasharray='10 8'/%3E%3Ccircle cx='50' cy='52' r='7'/%3E%3Ccircle cx='115' cy='106' r='7'/%3E%3C/svg%3E")}
 </style>
 </head>
 <body>
@@ -57,6 +58,7 @@ article{border-top:1px solid var(--line);padding:.8rem 0}
 <label>Numéro WhatsApp<input id="tel" type="tel" required placeholder="10 chiffres"></label>
 <label>Commune où vous travaillez<input id="q" list="communes" required placeholder="Ex. : Yopougon"></label>
 <label>Véhicule<select id="w"><option value="0">Moto</option><option value="1">Tricycle</option><option value="2">Mini-camion</option></select></label>
+<label>Photo de votre permis (5 Mo maximum)<input id="permis" type="file" accept="image/jpeg,image/png,application/pdf" required></label>
 <label><input type="checkbox" required style="width:auto"> J’accepte que les commerçants voient mon nom et mon numéro.</label>
 <button class="go">M’inscrire</button>
 </form>
@@ -89,9 +91,14 @@ catch(x){info.textContent="Connexion impossible. Vérifiez votre réseau et rée
 $("g").onsubmit=async e=>{e.preventDefault();
 const f=e.target,ok=$("ok");let t=$("tel").value.replace(/\D/g,"").replace(/^(00)?225(?=\d{10}$)/,"");
 if(t.length!==10){ok.textContent="Entrez un numéro à 10 chiffres.";return}
+const doc=$("permis").files[0];
+if(doc.size>5242880){ok.textContent="Fichier trop lourd (5 Mo maximum).";return}
 ok.textContent="Envoi…";
-try{const rep=await fetch(API,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json",Prefer:"return=minimal"},
-body:JSON.stringify({nom:$("n").value,telephone:"225"+t,commune:$("q").value,vehicule:types[+$("w").value]})});
+try{const nomDoc=Date.now()+"-"+Math.random().toString(36).slice(2)+(doc.type==="application/pdf"?".pdf":doc.type==="image/png"?".png":".jpg");
+const up=await fetch(API.replace("/rest/v1/livreurs","/storage/v1/object/permis/")+nomDoc,{method:"POST",headers:{apikey:KEY,"Content-Type":doc.type},body:doc});
+if(!up.ok)throw 0;
+const rep=await fetch(API,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json",Prefer:"return=minimal"},
+body:JSON.stringify({nom:$("n").value,telephone:"225"+t,commune:$("q").value,vehicule:types[+$("w").value],permis:nomDoc})});
 if(!rep.ok)throw 0;ok.textContent="Inscription reçue. Vous serez visible après validation.";f.reset();colis()}
 catch(x){ok.textContent="Inscription non envoyée. Réessayez."}};
 </script>

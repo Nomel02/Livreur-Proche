@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Livreur Proche</title>
+<meta name="claude:search" content="Prototype d’application de livraison pour commerçants. On saisit un trajet, on choisit une moto, un tricycle ou un mini-camion, on voit un prix estimé et des livreurs d’exemple. Des livreurs peuvent s’inscrire.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#fff6ec;--card:#fff;--ink:#1f1a3d;--mute:#625d7d;--main:#c2470a;--on:#fff;--sun:#ffd23f;--line:#f0d9c4}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#171330;--card:#231e45;--ink:#f6f2ff;--mute:#b5aed6;--main:#ff8a3d;--on:#231000;--line:#40386b}}
+:root[data-theme=dark]{--bg:#171330;--card:#231e45;--ink:#f6f2ff;--mute:#b5aed6;--main:#ff8a3d;--on:#231000;--line:#40386b}
+.road{position:relative;height:3.2rem;overflow:hidden;border-bottom:4px dashed var(--main)}
+.road span{position:absolute;bottom:0;font-size:2rem;animation:go 5s linear infinite}
+@keyframes go{from{left:100%}to{left:-3rem}}
+.price{animation:pop .5s ease-out}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.box{position:fixed;top:-3rem;font-size:2rem;pointer-events:none;animation:fall 1.6s ease-in forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.road span,.price{animation:none}.road span{left:40%}.box{display:none}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding:1rem}
+h1{font-size:1.7rem;margin:.2rem 0}h2{font-size:1.15rem}
+p{color:var(--mute);margin:.3rem 0}
+nav{display:flex;gap:.5rem;margin:1rem 0}
+button,input,select{font:inherit;width:100%;padding:.75rem;border-radius:.6rem;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{cursor:pointer;font-weight:600}
+button[aria-pressed=true],.go{background:var(--main);color:var(--on);border-color:var(--main)}
+label{display:block;margin:.7rem 0;font-weight:600}
+.row{display:flex;gap:.5rem}
+.price{background:var(--sun);color:#221a00;border-radius:.6rem;padding:.8rem;margin:.8rem 0;font-weight:700;font-size:1.25rem}
+article{border-top:1px solid var(--line);padding:.8rem 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Livreur Proche</h1>
+<div class="road" aria-hidden="true"><span>🛵💨</span><span style="animation-delay:-2.5s">🚚</span></div>
+<p>Une moto ou un mini-camion pour vos marchandises, dans tout le Grand Abidjan, avec un prix estimé d’avance.</p>
+<datalist id="communes"><option>Abobo</option><option>Adjamé</option><option>Anyama</option><option>Attécoubé</option><option>Bingerville</option><option>Cocody</option><option>Koumassi</option><option>Marcory</option><option>Plateau</option><option>Port-Bouët</option><option>Songon</option><option>Treichville</option><option>Yopougon</option><option>Grand-Bassam</option><option>Bonoua</option><option>Dabou</option><option>Jacqueville</option><option>Azaguié</option><option>Alépé</option></datalist>
+<nav><button id="tc" aria-pressed="true">Je suis commerçant</button><button id="tl" aria-pressed="false">Je suis livreur</button></nav>
+
+<section id="c">
+<form id="f">
+<label>Lieu de départ<input id="a" list="communes" required placeholder="Ex. : Adjamé, grand marché"></label>
+<label>Lieu de livraison<input id="b" list="communes" required placeholder="Ex. : Cocody, Angré"></label>
+<label>Distance approximative (km)<input id="km" type="number" min="1" max="200" value="5" required></label>
+<label>Véhicule<select id="v"><option value="0">Moto (petits colis)</option><option value="1">Tricycle (charges moyennes)</option><option value="2">Mini-camion (gros volumes)</option></select></label>
+<button class="go">Voir le prix et les livreurs</button>
+</form>
+<div id="res" aria-live="polite"></div>
+</section>
+
+<section id="l" hidden>
+<form id="g">
+<label>Votre nom<input id="n" required></label>
+<label>Numéro WhatsApp<input id="tel" type="tel" required placeholder="10 chiffres"></label>
+<label>Commune où vous travaillez<input id="q" list="communes" required placeholder="Ex. : Yopougon"></label>
+<label>Véhicule<select id="w"><option value="0">Moto</option><option value="1">Tricycle</option><option value="2">Mini-camion</option></select></label>
+<label><input type="checkbox" required style="width:auto"> J’accepte que les commerçants voient mon nom et mon numéro.</label>
+<button class="go">M’inscrire</button>
+</form>
+<p id="ok" role="status"></p>
+</section>
+<p>Les tarifs sont indicatifs. Convenez du prix avec le livreur.</p>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const API="https://qmatvvkinmfcfcwsmfxt.supabase.co/rest/v1/livreurs";
+const KEY="sb_publishable_TPBED3a-EdDQsuaT8S-SXw_IKoU6TlT";
+const tarifs=[[300,100],[700,200],[2000,500]],types=["moto","tricycle","camion"];
+function tab(c){$("c").hidden=!c;$("l").hidden=c;$("tc").setAttribute("aria-pressed",c);$("tl").setAttribute("aria-pressed",!c)}
+$("tc").onclick=()=>tab(true);$("tl").onclick=()=>tab(false);
+function el(t,x,p){const e=document.createElement(t);e.textContent=x;p.appendChild(e);return e}
+function colis(){for(let i=0;i<14;i++){const x=el("span",i%3?"📦":"🛵",document.body);x.className="box";x.style.left=Math.random()*90+"%";x.style.animationDelay=Math.random()*.6+"s";setTimeout(()=>x.remove(),2500)}}
+$("f").onsubmit=async e=>{e.preventDefault();
+const v=+$("v").value,prix=Math.round(tarifs[v][0]+tarifs[v][1]*$("km").value).toLocaleString("fr-FR")+" FCFA",r=$("res");
+const trajet=$("a").value+" vers "+$("b").value;
+r.textContent="";el("div","Prix estimé : "+prix,r).className="price";
+const info=el("p","Recherche des livreurs…",r);
+try{const rep=await fetch(API+"?select=nom,commune,telephone&vehicule=eq."+types[v],{headers:{apikey:KEY}});
+if(!rep.ok)throw 0;const liste=await rep.json();
+info.textContent=liste.length?"Livreurs disponibles :":"Aucun livreur pour ce véhicule pour le moment.";
+liste.forEach(d=>{const x=el("article","",r);el("strong",d.nom,x);el("p",d.commune,x);
+const l=el("a","Contacter sur WhatsApp",x);l.target="_blank";l.rel="noopener";l.style.color="var(--main)";
+l.href="https://wa.me/"+d.telephone.replace(/\D/g,"")+"?text="+encodeURIComponent("Bonjour, j’ai une livraison : "+trajet+". Prix estimé : "+prix);
+l.onclick=colis})}
+catch(x){info.textContent="Connexion impossible. Vérifiez votre réseau et réessayez."}};
+$("g").onsubmit=async e=>{e.preventDefault();
+const f=e.target,ok=$("ok");let t=$("tel").value.replace(/\D/g,"").replace(/^(00)?225(?=\d{10}$)/,"");
+if(t.length!==10){ok.textContent="Entrez un numéro à 10 chiffres.";return}
+ok.textContent="Envoi…";
+try{const rep=await fetch(API,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json",Prefer:"return=minimal"},
+body:JSON.stringify({nom:$("n").value,telephone:"225"+t,commune:$("q").value,vehicule:types[+$("w").value]})});
+if(!rep.ok)throw 0;ok.textContent="Inscription reçue. Vous serez visible après validation.";f.reset();colis()}
+catch(x){ok.textContent="Inscription non envoyée. Réessayez."}};
+</script>
+</body>
+</html>

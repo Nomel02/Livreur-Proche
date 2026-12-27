@@ -63,6 +63,8 @@ article[hidden]{display:none}
 
 <section id="c">
 <article id="suivi" hidden aria-live="polite"></article>
+<iframe id="carte" title="Position du livreur" hidden style="width:100%;height:16rem;border:0;border-radius:1.2rem"></iframe>
+<p id="maj" hidden></p>
 <form id="f">
 <label>Lieu de départ<input id="a" list="communes" required placeholder="Ex. : Adjamé, grand marché"></label>
 <label>Lieu de livraison<input id="b" list="communes" required placeholder="Ex. : Cocody, Angré"></label>
@@ -145,6 +147,27 @@ else etapes.forEach((t,i)=>el("div",(i<=etapes.indexOf(c.statut)?"🟠 ":"⚪ ")
 const b=el("button","Actualiser",z);b.onclick=suivre}
 catch(x){}}
 suivre();setInterval(()=>{if(!document.hidden)suivre()},15000);
+async function rpc(nom,data){const r=await fetch(API.replace("/livreurs","/rpc/"+nom),{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(data)});if(!r.ok)throw 0;return r.json()}
+async function carte(){if(!cmd)return;const m=$("carte"),t=$("maj");
+try{const p=(await rpc("voir_position",{cid:cmd}))[0];
+if(!p||p.lat===null){m.hidden=t.hidden=true;return}
+const d=.008,u="https://www.openstreetmap.org/export/embed.html?bbox="+[p.lng-d,p.lat-d,p.lng+d,p.lat+d].join(",")+"&layer=mapnik&marker="+p.lat+","+p.lng;
+if(m.getAttribute("src")!==u)m.src=u;
+t.textContent="Position du livreur reçue à "+new Date(p.position_le).toLocaleTimeString("fr-FR");m.hidden=t.hidden=false}
+catch(x){}}
+carte();setInterval(()=>{if(!document.hidden)carte()},15000);
+const code=new URLSearchParams(location.search).get("course");
+if(code){$("hi").hidden=true;const m=document.querySelector("main");m.textContent="";
+el("h1","Ma course",m);el("p","Votre position est envoyée au commerçant tant que cette page reste ouverte à l’écran.",m);
+const b=el("button","Partager ma position",m);b.className="go";const e=el("p","",m);let w=null,dernier=0;
+const stop=msg=>{navigator.geolocation.clearWatch(w);w=null;b.textContent="Partager ma position";e.textContent=msg};
+b.onclick=()=>{if(w!==null)return stop("Partage arrêté.");
+b.textContent="Arrêter le partage";e.textContent="Recherche de votre position…";dernier=0;
+w=navigator.geolocation.watchPosition(async g=>{if(Date.now()-dernier<10000)return;dernier=Date.now();
+try{const ok=await rpc("envoyer_position",{code,la:g.coords.latitude,lo:g.coords.longitude});
+if(w===null)return;if(ok)e.textContent="Position envoyée ✅";else stop("Course terminée ou pas encore acceptée.")}
+catch(x){e.textContent="Envoi impossible. Vérifiez le réseau."}},
+()=>stop("Autorisez la localisation pour ce site."),{enableHighAccuracy:true})}}
 </script>
 </body>
 </html>

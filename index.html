@@ -46,8 +46,9 @@ nav button{border:0}
 .veh b{display:block;font-size:1.8rem}
 .veh button[aria-pressed=true]{background:var(--sun);color:var(--ink);border:2px solid var(--main)}
 #hi{position:fixed;inset:0;z-index:20;background:linear-gradient(#ffd9ae,#fdf7f0 60%);display:flex;flex-direction:column;justify-content:flex-end;padding:1.5rem 1.5rem calc(1.5rem + env(safe-area-inset-bottom,0px));text-align:center}
-#hi[hidden]{display:none}
+#hi[hidden],label[hidden]{display:none}
 #hi div{font-size:6rem;margin:auto}
+article a[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -66,6 +67,7 @@ nav button{border:0}
 <label>Distance approximative (km)<input id="km" type="number" min="1" max="200" value="5" required></label>
 <div class="veh" role="group" aria-label="Véhicule"><button type="button" aria-pressed="true"><b>🛵</b>Moto</button><button type="button" aria-pressed="false"><b>🛺</b>Tricycle</button><button type="button" aria-pressed="false"><b>🚚</b>Mini-camion</button></div>
 <label hidden>Véhicule<select id="v"><option value="0">Moto (petits colis)</option><option value="1">Tricycle (charges moyennes)</option><option value="2">Mini-camion (gros volumes)</option></select></label>
+<label>Votre numéro (10 chiffres)<input id="cli" type="tel" required></label>
 <button class="go">Voir le prix et les livreurs</button>
 </form>
 <div id="res" aria-live="polite"></div>
@@ -99,13 +101,22 @@ const v=+$("v").value,prix=Math.round(tarifs[v][0]+tarifs[v][1]*$("km").value).t
 const trajet=$("a").value+" vers "+$("b").value;
 r.textContent="";el("div","Prix estimé : "+prix,r).className="price";
 const info=el("p","Recherche des livreurs…",r);
-try{const rep=await fetch(API+"?select=nom,commune,telephone&vehicule=eq."+types[v],{headers:{apikey:KEY}});
+try{const rep=await fetch(API+"?select=id,nom,commune,telephone&vehicule=eq."+types[v],{headers:{apikey:KEY}});
 if(!rep.ok)throw 0;const liste=await rep.json();
 info.textContent=liste.length?"Livreurs disponibles :":"Aucun livreur pour ce véhicule pour le moment.";
 liste.forEach(d=>{const x=el("article","",r);el("strong",d.nom,x);el("p",d.commune,x);
-const l=el("a","Contacter sur WhatsApp",x);l.target="_blank";l.rel="noopener";l.style.color="var(--main)";
+const btn=el("button","Commander ce livreur",x);btn.className="go";
+btn.onclick=async()=>{const num=$("cli").value.replace(/\D/g,"").replace(/^(00)?225(?=\d{10}$)/,"");
+if(num.length!==10){btn.textContent="Vérifiez votre numéro, puis touchez ici";return}
+btn.disabled=true;btn.textContent="Envoi…";
+const id=crypto.randomUUID();
+try{const o=await fetch(API.replace("/livreurs","/commandes"),{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json",Prefer:"return=minimal"},
+body:JSON.stringify({id,livreur_id:d.id,telephone_client:"225"+num,depart:$("a").value,arrivee:$("b").value,vehicule:types[v],prix:Math.round(tarifs[v][0]+tarifs[v][1]*$("km").value)})});
+if(!o.ok)throw 0;btn.textContent="Commande enregistrée";l.hidden=false;colis()}
+catch(err){btn.disabled=false;btn.textContent="Échec. Réessayer"}};
+const l=el("a","Prévenir sur WhatsApp",x);l.hidden=true;l.target="_blank";l.rel="noopener";l.style.color="var(--main)";
 l.href="https://wa.me/"+d.telephone.replace(/\D/g,"")+"?text="+encodeURIComponent("Bonjour, j’ai une livraison : "+trajet+". Prix estimé : "+prix);
-l.onclick=colis})}
+})}
 catch(x){info.textContent="Connexion impossible. Vérifiez votre réseau et réessayez."}};
 $("g").onsubmit=async e=>{e.preventDefault();
 const f=e.target,ok=$("ok");let t=$("tel").value.replace(/\D/g,"").replace(/^(00)?225(?=\d{10}$)/,"");

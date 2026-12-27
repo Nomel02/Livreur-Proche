@@ -49,6 +49,7 @@ nav button{border:0}
 #hi[hidden],label[hidden]{display:none}
 #hi div{font-size:6rem;margin:auto}
 article a[hidden]{display:none}
+article[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -61,6 +62,7 @@ article a[hidden]{display:none}
 <nav><button id="tc" aria-pressed="true">📦 Commerçant</button><button id="tl" aria-pressed="false">🛵 Livreur</button></nav>
 
 <section id="c">
+<article id="suivi" hidden aria-live="polite"></article>
 <form id="f">
 <label>Lieu de départ<input id="a" list="communes" required placeholder="Ex. : Adjamé, grand marché"></label>
 <label>Lieu de livraison<input id="b" list="communes" required placeholder="Ex. : Cocody, Angré"></label>
@@ -112,7 +114,7 @@ btn.disabled=true;btn.textContent="Envoi…";
 const id=crypto.randomUUID();
 try{const o=await fetch(API.replace("/livreurs","/commandes"),{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json",Prefer:"return=minimal"},
 body:JSON.stringify({id,livreur_id:d.id,telephone_client:"225"+num,depart:$("a").value,arrivee:$("b").value,vehicule:types[v],prix:Math.round(tarifs[v][0]+tarifs[v][1]*$("km").value)})});
-if(!o.ok)throw 0;btn.textContent="Commande enregistrée";l.hidden=false;colis()}
+if(!o.ok)throw 0;btn.textContent="Commande enregistrée";try{localStorage.setItem("commande",id)}catch(x){}cmd=id;suivre();l.hidden=false;colis()}
 catch(err){btn.disabled=false;btn.textContent="Échec. Réessayer"}};
 const l=el("a","Prévenir sur WhatsApp",x);l.hidden=true;l.target="_blank";l.rel="noopener";l.style.color="var(--main)";
 l.href="https://wa.me/"+d.telephone.replace(/\D/g,"")+"?text="+encodeURIComponent("Bonjour, j’ai une livraison : "+trajet+". Prix estimé : "+prix);
@@ -132,6 +134,17 @@ body:JSON.stringify({nom:$("n").value,telephone:"225"+t,commune:$("q").value,veh
 if(!rep.ok)throw 0;ok.textContent="Inscription reçue. Vous serez visible après validation.";f.reset();colis()}
 catch(x){ok.textContent="Inscription non envoyée. Réessayez."}};
 document.querySelectorAll(".veh button").forEach((b,i,a)=>b.onclick=()=>{$("v").value=i;a.forEach(x=>x.setAttribute("aria-pressed",x===b));$("res").textContent=""});
+let cmd=null;try{cmd=localStorage.getItem("commande")}catch(x){}
+const etapes=["en attente","acceptée","en route","livrée"];
+async function suivre(){if(!cmd)return;const z=$("suivi");
+try{const r=await fetch(API.replace("/livreurs","/rpc/suivre_commande"),{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify({cid:cmd})});
+if(!r.ok)throw 0;const c=(await r.json())[0];if(!c){z.hidden=true;return}
+z.textContent="";z.hidden=false;el("strong","Ma dernière commande",z);el("p",c.depart+" vers "+c.arrivee,z);
+if(c.statut==="annulée")el("p","❌ Commande annulée",z);
+else etapes.forEach((t,i)=>el("div",(i<=etapes.indexOf(c.statut)?"🟠 ":"⚪ ")+t[0].toUpperCase()+t.slice(1),z));
+const b=el("button","Actualiser",z);b.onclick=suivre}
+catch(x){}}
+suivre();setInterval(()=>{if(!document.hidden)suivre()},15000);
 </script>
 </body>
 </html>

@@ -31,22 +31,41 @@ label{display:block;margin:.7rem 0;font-weight:600}
 .price{background:var(--sun);color:#221a00;border-radius:.6rem;padding:.8rem;margin:.8rem 0;font-weight:700;font-size:1.25rem}
 article{border-top:1px solid var(--line);padding:.8rem 0}
 body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' fill='none' stroke='%23ff8a3d' stroke-opacity='.22' stroke-width='3'%3E%3Cpath d='M0 40C50 40 60 110 160 110M50 0V60C50 100 100 110 100 160' stroke-dasharray='10 8'/%3E%3Ccircle cx='50' cy='52' r='7'/%3E%3Ccircle cx='115' cy='106' r='7'/%3E%3C/svg%3E")}
+
+:root:root:root{--bg:#fdf7f0;--card:#fff;--ink:#1f1b16;--mute:#746a60;--main:#d95f0e;--on:#fff;--sun:#ffe3c7;--line:#f0e2d2;color-scheme:light}
+body{background-image:none;padding-bottom:5.5rem}
+input,select,button{border-radius:1rem}
+#f,#g{background:var(--card);border-radius:1.4rem;padding:.4rem 1rem 1rem;box-shadow:0 8px 24px #7a4a1a14}
+.go{border-radius:2rem;padding:.95rem}
+article{background:var(--card);border:1px solid var(--line);border-radius:1.2rem;padding:1rem;margin:.6rem 0}
+article a{display:inline-block;background:var(--main);color:#fff!important;padding:.6rem 1rem;border-radius:2rem;text-decoration:none;font-weight:700}
+nav{position:fixed;left:0;right:0;bottom:0;margin:0;z-index:5;background:var(--card);border-top:1px solid var(--line);padding:.6rem .8rem calc(.6rem + env(safe-area-inset-bottom,0px))}
+nav button{border:0}
+.veh{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:.8rem 0}
+.veh button{font-size:.85rem;padding:.7rem .2rem}
+.veh b{display:block;font-size:1.8rem}
+.veh button[aria-pressed=true]{background:var(--sun);color:var(--ink);border:2px solid var(--main)}
+#hi{position:fixed;inset:0;z-index:20;background:linear-gradient(#ffd9ae,#fdf7f0 60%);display:flex;flex-direction:column;justify-content:flex-end;padding:1.5rem 1.5rem calc(1.5rem + env(safe-area-inset-bottom,0px));text-align:center}
+#hi[hidden]{display:none}
+#hi div{font-size:6rem;margin:auto}
 </style>
 </head>
 <body>
+<div id="hi"><div aria-hidden="true">🛵📦</div><h1>Vos colis, notre priorité</h1><p>Trouvez un livreur dans le Grand Abidjan.</p><button class="go" onclick="this.parentNode.hidden=true">Commencer</button></div>
 <main>
 <h1>Livreur Proche</h1>
 <div class="road" aria-hidden="true"><span>🛵💨</span><span style="animation-delay:-2.5s">🚚</span></div>
 <p>Une moto ou un mini-camion pour vos marchandises, dans tout le Grand Abidjan, avec un prix estimé d’avance.</p>
 <datalist id="communes"><option>Abobo</option><option>Adjamé</option><option>Anyama</option><option>Attécoubé</option><option>Bingerville</option><option>Cocody</option><option>Koumassi</option><option>Marcory</option><option>Plateau</option><option>Port-Bouët</option><option>Songon</option><option>Treichville</option><option>Yopougon</option><option>Grand-Bassam</option><option>Bonoua</option><option>Dabou</option><option>Jacqueville</option><option>Azaguié</option><option>Alépé</option></datalist>
-<nav><button id="tc" aria-pressed="true">Je suis commerçant</button><button id="tl" aria-pressed="false">Je suis livreur</button></nav>
+<nav><button id="tc" aria-pressed="true">📦 Commerçant</button><button id="tl" aria-pressed="false">🛵 Livreur</button></nav>
 
 <section id="c">
 <form id="f">
 <label>Lieu de départ<input id="a" list="communes" required placeholder="Ex. : Adjamé, grand marché"></label>
 <label>Lieu de livraison<input id="b" list="communes" required placeholder="Ex. : Cocody, Angré"></label>
 <label>Distance approximative (km)<input id="km" type="number" min="1" max="200" value="5" required></label>
-<label>Véhicule<select id="v"><option value="0">Moto (petits colis)</option><option value="1">Tricycle (charges moyennes)</option><option value="2">Mini-camion (gros volumes)</option></select></label>
+<div class="veh" role="group" aria-label="Véhicule"><button type="button" aria-pressed="true"><b>🛵</b>Moto</button><button type="button" aria-pressed="false"><b>🛺</b>Tricycle</button><button type="button" aria-pressed="false"><b>🚚</b>Mini-camion</button></div>
+<label hidden>Véhicule<select id="v"><option value="0">Moto (petits colis)</option><option value="1">Tricycle (charges moyennes)</option><option value="2">Mini-camion (gros volumes)</option></select></label>
 <button class="go">Voir le prix et les livreurs</button>
 </form>
 <div id="res" aria-live="polite"></div>
@@ -101,6 +120,7 @@ const rep=await fetch(API,{method:"POST",headers:{apikey:KEY,"Content-Type":"app
 body:JSON.stringify({nom:$("n").value,telephone:"225"+t,commune:$("q").value,vehicule:types[+$("w").value],permis:nomDoc})});
 if(!rep.ok)throw 0;ok.textContent="Inscription reçue. Vous serez visible après validation.";f.reset();colis()}
 catch(x){ok.textContent="Inscription non envoyée. Réessayez."}};
+document.querySelectorAll(".veh button").forEach((b,i,a)=>b.onclick=()=>{$("v").value=i;a.forEach(x=>x.setAttribute("aria-pressed",x===b));$("res").textContent=""});
 </script>
 </body>
 </html>
